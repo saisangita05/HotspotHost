@@ -3,6 +3,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:hotspot_hots/screens/onboarding_question_screen.dart';
+import 'package:hotspot_hots/utils/text_styles.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../services/api_services.dart';
 import '../widgets/stamp_clipper.dart';
@@ -20,11 +22,22 @@ class _ExperienceSelectionScreenState extends State<ExperienceSelectionScreen> {
   Set<int> selectedIds = {};
   bool isLoading = true;
   final TextEditingController descriptionController = TextEditingController();
+  FocusNode descriptionFocusNode = FocusNode();
 
   @override
   void initState() {
     super.initState();
     fetchExperiences();
+    descriptionFocusNode.addListener(() {
+      setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    descriptionFocusNode.dispose();
+    descriptionController.dispose();
+    super.dispose();
   }
 
   Future<void> fetchExperiences() async {
@@ -57,6 +70,7 @@ class _ExperienceSelectionScreenState extends State<ExperienceSelectionScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       backgroundColor: Colors.black,
       body: SafeArea(
         child: Padding(
@@ -86,95 +100,78 @@ class _ExperienceSelectionScreenState extends State<ExperienceSelectionScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 150),
-
-              // 🔤 Question Header
+               SizedBox(height: descriptionFocusNode.hasFocus ? 50 : 150),
               const Text("01", style: TextStyle(color: Colors.grey, fontSize: 14)),
               const SizedBox(height: 8),
-              const Text(
-                "What kind of experiences do you want to host?",
-                style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w600),
-              ),
+               AnimatedDefaultTextStyle(  duration: const Duration(milliseconds: 600),
+                 curve: Curves.easeInOut,
+                 style: descriptionFocusNode.hasFocus  ? TextStyles.BODY_B2_REGULAR :  TextStyles.HEADING_H2_BOLD,
+                 child: Text(
+                   "What kind of hotspots do you want to host?",
+                 ),),
               const SizedBox(height: 20),
 
               // 🖼 Experience Cards
               if (isLoading)
                 const Center(child: CircularProgressIndicator(color: Colors.white))
-              else if (experiences.isEmpty)
-                const Center(
-                  child: Text("No experiences found.", style: TextStyle(color: Colors.white70)),
-                )
               else
-                SizedBox(
-                  height: 130, // adds a bit of vertical space for tilt
-                  child: ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: experiences.length,
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
-                    itemBuilder: (context, index) {
-                      final experience = experiences[index];
-                      final isSelected = selectedIds.contains(experience['id']);
+                if (experiences.isEmpty)
+                  const Center(
+                    child: Text("No experiences found.", style: TextStyle(color: Colors.white70)),
+                  )
+                else
+                  SizedBox(
+                    height: 130,
+                    child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: experiences.length,
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      itemBuilder: (context, index) {
+                        final experience = experiences[index];
+                        final isSelected = selectedIds.contains(experience['id']);
 
-                      // 🔁 Rotation pattern: 3°, -3°, 0°, 3°, -3°, 0° ...
-                      final rotations = [-3.0, 3.0, 0.0];
-                      final rotationDeg = rotations[index % rotations.length];
-                      final rotationRad = rotationDeg * (math.pi / 180);
+                        final rotations = [-3.0, 3.0, 0.0];
+                        final rotationDeg = rotations[index % rotations.length];
+                        final rotationRad = rotationDeg * (math.pi / 180);
+                        final yOffset = (index % 3 == 1) ? 6.0 : (index % 3 == 2 ? 3.0 : 8.0); // soft scattered look
 
-                      // Small vertical offset to give subtle stagger
-                      final yOffset = (index % 3 == 1) ? 6.0 : (index % 3 == 2 ? 3.0 : 8.0); // soft scattered look
-
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 6.0),
-                        child: Transform.translate(
-                          offset: Offset(0, yOffset),
-                          child: Transform.rotate(
-                            angle: rotationRad,
-                            child: GestureDetector(
-                              onTap: () => toggleSelection(experience['id']),
-                              child: ClipPath(
-                                clipper: StampClipper(),
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 220),
-                                  width: 96,
-                                  height: 96,
-                                  decoration: BoxDecoration(
-                                    color: Colors.grey[850],
-                                    image: DecorationImage(
-                                      image: NetworkImage(experience['image_url']),
-                                      fit: BoxFit.cover,
-                                      colorFilter: isSelected ? null : const ColorFilter.mode(Colors.grey, BlendMode.saturation),
-                                    ),
-                                    border: Border.all(color: isSelected ? const Color(0xFF9196FF) : Colors.white.withOpacity(0.8), width: 1.6),
-                                  ),
-                                  child: Align(
-                                    alignment: Alignment.bottomCenter,
-                                    child: Container(
-                                      color: Colors.black.withOpacity(0.65),
-                                      padding: const EdgeInsets.symmetric(vertical: 4),
-                                      child: Text(
-                                        experience['name'] ?? '',
-                                        textAlign: TextAlign.center,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6.0),
+                          child: Transform.translate(
+                            offset: Offset(0, yOffset),
+                            child: Transform.rotate(
+                              angle: rotationRad,
+                              child: GestureDetector(
+                                onTap: () => toggleSelection(experience['id']),
+                                child: ClipPath(
+                                  clipper: StampClipper(),
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 220),
+                                    width: 96,
+                                    height: 96,
+                                    decoration: BoxDecoration(
+                                      color: Colors.grey[850],
+                                      image: DecorationImage(
+                                        image: NetworkImage(experience['image_url']),
+                                        fit: BoxFit.cover,
+                                        colorFilter: isSelected ? null : const ColorFilter.mode(Colors.grey, BlendMode.saturation),
                                       ),
+                                      border: Border.all(color: isSelected ? const Color(0xFF9196FF) : Colors.white.withOpacity(0.8), width: 1.6),
                                     ),
                                   ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
-                ),
               const SizedBox(height: 30),
 
-              // 📝 Text Input
               TextField(
                 controller: descriptionController,
-                maxLines: 3,
-                maxLength: 250,
+                maxLines:  descriptionFocusNode.hasFocus ? 2 : 6,
                 style: const TextStyle(color: Colors.white),
                 decoration: InputDecoration(
                   hintText: "/ Describe your perfect hotspot",
@@ -183,6 +180,7 @@ class _ExperienceSelectionScreenState extends State<ExperienceSelectionScreen> {
                   fillColor: Colors.grey[900],
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
                 ),
+                focusNode: descriptionFocusNode,
               ),
 
               const Spacer(),
@@ -199,10 +197,10 @@ class _ExperienceSelectionScreenState extends State<ExperienceSelectionScreen> {
                   onPressed: selectedIds.isEmpty ? null : onNext,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
-                    children: const [
+                    children: [
                       Text("Next", style: TextStyle(color: Colors.white, fontSize: 16)),
                       SizedBox(width: 8),
-                      Icon(Icons.arrow_forward_ios, size: 16, color: Colors.white),
+                      Icon(LucideIcons.arrowBigRightDash, size: 16, color: Colors.white),
                     ],
                   ),
                 ),
@@ -230,7 +228,7 @@ class _WaveProgressPainter extends CustomPainter {
 
     final bluePaint = Paint()
       ..color =
-          const Color(0xFF9196FF) // #9196FF color
+      const Color(0xFF9196FF) // #9196FF color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.2;
 

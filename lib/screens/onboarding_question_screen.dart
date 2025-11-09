@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 import 'package:video_player/video_player.dart';
@@ -198,8 +199,8 @@ class _OnboardingQuestionScreenState extends ConsumerState<OnboardingQuestionScr
           return AnimatedContainer(
             duration: const Duration(milliseconds: 120),
             margin: const EdgeInsets.symmetric(horizontal: 3),
-            width: 96,
-            height: 96,
+            width: 6,
+            height: 44,
             decoration: BoxDecoration(color: const Color(0xFF9196FF), borderRadius: BorderRadius.circular(3)),
           );
         }),
@@ -229,220 +230,158 @@ class _OnboardingQuestionScreenState extends ConsumerState<OnboardingQuestionScr
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(onboardingProvider);
-    final notifier = ref.read(onboardingProvider.notifier);
 
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: Colors.black,
         elevation: 0,
-        leading: IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_ios)),
-        title: SizedBox(
-          height: 26,
-          child: CustomPaint(
-            painter: _WaveProgressPainter(progress: 0.66), // example progress
-            size: const Size(double.infinity, 26),
+        leading: IconButton(
+          onPressed: () => Navigator.pop(context),
+          icon: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
+        ),
+        title: Container(
+          height: 4,
+          margin: const EdgeInsets.symmetric(horizontal: 40),
+          child: CustomPaint(painter: _WaveProgressPainter(progress: 0.66), size: const Size(double.infinity, 4)),
+        ),
+        actions: [
+          IconButton(
+            onPressed: () => Navigator.pop(context),
+            icon: const Icon(Icons.close, color: Colors.white, size: 22),
           ),
-        ),
-        actions: [IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close))],
+        ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('02', style: TextStyle(color: Colors.grey, fontSize: 12)),
-            const SizedBox(height: 8),
-            const Text(
-              "Why do you want to host with us?",
-              style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              "Tell us about your intent and what motivates you to create experiences.",
-              style: TextStyle(color: Colors.white60, fontSize: 13),
-            ),
-            const SizedBox(height: 16),
-
-            // multiline textfield (600 chars)
-            TextField(
-              controller: _textController,
-              maxLines: 6,
-              maxLength: 600,
-              style: const TextStyle(color: Colors.white70),
-              decoration: InputDecoration(
-                hintText: '/ Start typing here',
-                hintStyle: TextStyle(color: Colors.grey[600]),
-                filled: true,
-                fillColor: Colors.grey[900],
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
-              ),
-            ),
-
-            const SizedBox(height: 14),
-
-            // if recording or recorded show middle area with waveform & controls
-            if (state.audioStatus == RecordingStatus.recording) ...[
-              // live waveform + timer
-              Row(
+      body: Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.mic, color: Colors.white),
-                  const SizedBox(width: 10),
-                  const Text('Recording Audio...', style: TextStyle(color: Colors.white70)),
-                  const Spacer(),
-                  // show elapsed maybe from recorder
-                  // placeholder timer
-                  Text('00:00', style: TextStyle(color: Colors.grey[400])),
-                ],
-              ),
-              const SizedBox(height: 8),
-              _liveWaveform(),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  ElevatedButton.icon(
-                    onPressed: () async {
-                      // cancel recording
-                      await cancelRecording();
-                    },
-                    icon: const Icon(Icons.cancel),
-                    label: const Text('Cancel'),
-                    style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+                  const SizedBox(height: 70),
+                  const Text("02", style: TextStyle(color: Colors.grey, fontSize: 14)),
+                  const SizedBox(height: 8),
+                  const Text(
+                    "Why do you want to host with\nus?",
+                    style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w600, height: 1.3),
                   ),
-                  const SizedBox(width: 12),
-                  ElevatedButton.icon(
-                    onPressed: () async {
-                      await stopAudioRecording(save: true);
-                    },
-                    icon: const Icon(Icons.check),
-                    label: const Text('Save'),
+                  const SizedBox(height: 12),
+                  Text(
+                    "Tell us about your intent and what motivates you to\ncreate experiences.",
+                    style: TextStyle(color: Colors.grey[500], fontSize: 14, height: 1.5),
                   ),
-                ],
-              ),
-            ] else if (state.audioStatus == RecordingStatus.recorded) ...[
-              // show recorded audio preview with static waveform & delete
-              Row(
-                children: [
-                  const Icon(Icons.mic, color: Colors.white),
-                  const SizedBox(width: 8),
-                  const Text('Audio recorded', style: TextStyle(color: Colors.white)),
-                  const Spacer(),
-                  Text(_formatDuration(state.audioDuration), style: TextStyle(color: Colors.grey[400])),
-                  const SizedBox(width: 8),
-                  IconButton(
-                    onPressed: () async {
-                      await deleteAudio();
-                    },
-                    icon: const Icon(Icons.delete_outline, color: Colors.white70),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              _staticWaveformPreview(),
-            ] else if (state.videoStatus == RecordingStatus.recording) ...[
-              // show placeholder while recording video
-              Row(
-                children: [
-                  const Icon(Icons.videocam, color: Colors.white),
-                  const SizedBox(width: 8),
-                  const Text('Recording video...', style: TextStyle(color: Colors.white70)),
-                  const Spacer(),
-                  IconButton(
-                    onPressed: () async {
-                      // stop video
-                      await stopVideoRecording();
-                    },
-                    icon: const Icon(Icons.stop, color: Colors.white),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              // show camera preview if available
-              if (_cameraController != null && _cameraController!.value.isInitialized)
-                SizedBox(height: 120, child: CameraPreview(_cameraController!))
-              else
-                Container(height: 120, color: Colors.grey[850]),
-            ] else if (state.videoStatus == RecordingStatus.recorded) ...[
-              Row(
-                children: [
-                  const Icon(Icons.videocam, color: Colors.white),
-                  const SizedBox(width: 8),
-                  const Text('Video recorded', style: TextStyle(color: Colors.white)),
-                  const Spacer(),
-                  IconButton(
-                    onPressed: () async {
-                      // delete video
-                      await deleteVideo();
-                    },
-                    icon: const Icon(Icons.delete_outline, color: Colors.white70),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              if (_videoPlayerController != null && _videoPlayerController!.value.isInitialized)
-                SizedBox(height: 120, child: VideoPlayer(_videoPlayerController!))
-              else
-                Container(height: 120, color: Colors.grey[850]),
-            ] else ...[
-              // bottom controls when nothing recorded
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  // Audio record button
-                  ElevatedButton(
-                    onPressed: () async {
-                      // start recording audio
-                      await startAudioRecording();
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.grey[850],
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  const SizedBox(height: 20),
+                  Container(
+                    height: 320,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(color: const Color(0xFF1A1A1A), borderRadius: BorderRadius.circular(12)),
+                    child: TextField(
+                      controller: _textController,
+                      maxLines: null,
+                      maxLength: 600,
+                      style: const TextStyle(color: Colors.white, fontSize: 15),
+                      decoration: InputDecoration(
+                        hintText: '/ Start typing here',
+                        hintStyle: TextStyle(color: Colors.grey[700], fontSize: 15),
+                        border: InputBorder.none,
+                        counterText: '',
+                        contentPadding: EdgeInsets.zero,
+                      ),
                     ),
-                    child: Row(children: const [Icon(Icons.mic), SizedBox(width: 8), Text('Record Audio')]),
-                  ),
-                  const SizedBox(width: 10),
-                  // Video record button
-                  ElevatedButton(
-                    onPressed: () async {
-                      await startVideoRecording();
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.grey[850],
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                    ),
-                    child: Row(children: const [Icon(Icons.videocam), SizedBox(width: 8), Text('Record Video')]),
-                  ),
-                  const Spacer(),
-                  // Next Button (disabled until either text or audio/video present)
-                  ElevatedButton(
-                    onPressed:
-                        (state.text.trim().isNotEmpty ||
-                            state.audioStatus == RecordingStatus.recorded ||
-                            state.videoStatus == RecordingStatus.recorded)
-                        ? () {
-                            // proceed: log state / submit
-                            debugPrint('Submit: ${state.text}, audio: ${state.audioFile}, video: ${state.videoFile}');
-                          }
-                        : null,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor:
-                          (state.text.trim().isNotEmpty ||
-                              state.audioStatus == RecordingStatus.recorded ||
-                              state.videoStatus == RecordingStatus.recorded)
-                          ? Colors.white.withOpacity(0.06)
-                          : Colors.grey[900],
-                      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-                    ),
-                    child: const Row(children: [Text('Next'), SizedBox(width: 6), Icon(Icons.arrow_forward_ios, size: 14)]),
                   ),
                 ],
               ),
-            ],
-
-            const Spacer(),
-          ],
-        ),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.black,
+              border: Border(top: BorderSide(color: Colors.grey[900]!, width: 1)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Row(
+                children: [
+                  // Combined icons container with divider
+                  Container(
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF020202),
+                      border: Border.all(
+                        color: const Color(0xFF454444), // light grey border
+                        width: 0.5,
+                      ),
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                    child: Row(
+                      children: [
+                        // Microphone button
+                        GestureDetector(
+                          onTap: () async {
+                            if (state.audioStatus == RecordingStatus.recording) {
+                              await stopAudioRecording();
+                            } else {
+                              await startAudioRecording();
+                            }
+                          },
+                          child: Container(
+                            width: 48,
+                            height: 48,
+                            alignment: Alignment.center,
+                            child: const Icon(Icons.mic_none_outlined, color: Colors.white, size: 22),
+                          ),
+                        ),
+                        GestureDetector(
+                          onTap: () async {
+                            if (state.videoStatus == RecordingStatus.recording) {
+                              await stopVideoRecording();
+                            } else {
+                              await startVideoRecording();
+                            }
+                          },
+                          child: Container(
+                            width: 48,
+                            height: 48,
+                            alignment: Alignment.center,
+                            child: const Icon(Icons.videocam_outlined, color: Colors.white, size: 22),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Spacer(),
+                  // Next button
+                  GestureDetector(
+                    onTap: () {
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 85, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0B0A0A),
+                        border: Border.all(color: const Color(0xFF454444), width: 0.5),
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: const [
+                          Text(
+                            'Next',
+                            style: TextStyle(color: Color(0xFF666666), fontSize: 15, fontWeight: FontWeight.w500),
+                          ),
+                          SizedBox(width: 8),
+                          Icon(LucideIcons.arrowBigRightDash, color: Color(0xFF666666), size: 18),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
